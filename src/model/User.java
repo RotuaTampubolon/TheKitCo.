@@ -1,47 +1,49 @@
 package model;
 
 /**
- * Merepresentasikan pengguna (customer) dalam sistem rental.
- * Setiap user memiliki ID unik yang di-generate otomatis.
+ * Abstract base class for all users in the system.
  */
-public class User {
+public abstract class User {
 
-    // Counter statis untuk membuat ID unik secara otomatis
     private static int idCounter = 1;
 
-    private int    id;
+    private final int id;
     private String name;
     private String phone;
 
-    // ─────────────────────────── Constructor ───────────────────────────
-
-    /**
-     * Membuat user baru.
-     *
-     * @param name  Nama lengkap pengguna
-     * @param phone Nomor telepon pengguna
-     */
-    public User(String name, String phone) {
-        this.id    = idCounter++;   // Assign ID lalu naikkan counter
-        this.name  = name;
+    protected User(String name, String phone) {
+        this.id = idCounter++;
+        this.name = name;
         this.phone = phone;
     }
 
-    // ─────────────────────────── Getters ───────────────────────────────
+    public int getId() {
+        return id;
+    }
 
-    public int    getId()    { return id; }
-    public String getName()  { return name; }
-    public String getPhone() { return phone; }
+    public String getName() {
+        return name;
+    }
 
-    // ─────────────────────────── Setters ───────────────────────────────
+    public String getPhone() {
+        return phone;
+    }
 
-    public void setName(String name)   { this.name  = name; }
-    public void setPhone(String phone) { this.phone = phone; }
+    public void setName(String name) {
+        this.name = name;
+    }
 
-    // ─────────────────────────── Display ───────────────────────────────
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    /**
+     * Returns the role label shown in CLI output.
+     */
+    public abstract String getRole();
 
     @Override
     public String toString() {
-        return String.format("[ID: %d] %s (Telp: %s)", id, name, phone);
+        return String.format("[%s #%d] %s (Phone: %s)", getRole(), id, name, phone);
     }
 }

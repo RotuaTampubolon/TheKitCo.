@@ -4,9 +4,9 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Merepresentasikan satu transaksi penyewaan.
- * Sebuah Rental menghubungkan satu User dengan satu Gear
- * beserta durasi dan total harga sewa.
+ * Represents one rental transaction.
+ * A Rental links one Customer with one Gear,
+ * including rental duration and total price.
  */
 public class Rental {
 
@@ -14,38 +14,55 @@ public class Rental {
     private static int idCounter = 1;
 
     private int       id;
-    private User      user;          // Siapa yang menyewa
-    private Gear      gear;          // Apa yang disewa
-    private int       durationDays;  // Berapa hari
-    private long      totalPrice;    // Harga total (dihitung saat buat)
-    private LocalDate rentalDate;    // Tanggal transaksi
+    private Customer customer;
+    private Gear gear;
+    private int durationDays;
+    private long totalPrice;
+    private LocalDate rentalDate;
 
     // ─────────────────────────── Constructor ───────────────────────────
 
     /**
      * Membuat rental baru dan langsung menghitung total harga.
      *
-     * @param user         User yang menyewa
+        * @param customer     Customer who rents the gear
      * @param gear         Gear yang disewa
      * @param durationDays Durasi penyewaan (hari)
      */
-    public Rental(User user, Gear gear, int durationDays) {
-        this.id           = idCounter++;
-        this.user         = user;
-        this.gear         = gear;
+    public Rental(Customer customer, Gear gear, int durationDays) {
+        this.id = idCounter++;
+        this.customer = customer;
+        this.gear = gear;
         this.durationDays = durationDays;
-        this.totalPrice   = gear.getPricePerDay() * durationDays; // Kalkulasi harga
-        this.rentalDate   = LocalDate.now();
+        this.totalPrice = gear.getPricePerDay() * durationDays;
+        this.rentalDate = LocalDate.now();
     }
 
     // ─────────────────────────── Getters ───────────────────────────────
 
-    public int       getId()           { return id; }
-    public User      getUser()         { return user; }
-    public Gear      getGear()         { return gear; }
-    public int       getDurationDays() { return durationDays; }
-    public long      getTotalPrice()   { return totalPrice; }
-    public LocalDate getRentalDate()   { return rentalDate; }
+    public int getId() {
+        return id;
+    }
+
+    public Customer getCustomer() {
+        return customer;
+    }
+
+    public Gear getGear() {
+        return gear;
+    }
+
+    public int getDurationDays() {
+        return durationDays;
+    }
+
+    public long getTotalPrice() {
+        return totalPrice;
+    }
+
+    public LocalDate getRentalDate() {
+        return rentalDate;
+    }
 
     // ─────────────────────────── Display ───────────────────────────────
 
@@ -55,7 +72,7 @@ public class Rental {
         return String.format(
                 "[Rental #%d] %s  ->  %s  |  %d hari  |  Total: %s  |  Tgl: %s",
                 id,
-                user.getName(),
+                customer.getName(),
                 gear.getName(),
                 durationDays,
                 Gear.formatRupiah(totalPrice),

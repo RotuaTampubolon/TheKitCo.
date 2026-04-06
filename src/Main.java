@@ -1,3 +1,7 @@
+import model.Admin;
+import model.CampingGear;
+import model.ClimbingGear;
+import model.Customer;
 import model.Gear;
 import model.Rental;
 import model.User;
@@ -5,30 +9,16 @@ import model.User;
 import java.util.ArrayList;
 import java.util.Scanner;
 
-/**
- * ╔══════════════════════════════════════════╗
- * ║     THE KIT CO. – Outdoor Gear Rental    ║
- * ║         Main Application Entry Point     ║
- * ╚══════════════════════════════════════════╝
- *
- * Minggu 1-6: Fondasi sistem menggunakan konsep dasar Java
- *  - Kelas & Objek, Encapsulation
- *  - ArrayList sebagai penyimpanan in-memory
- *  - Control flow (if/else, switch)
- *  - Basic exception handling
- */
 public class Main {
 
-    // ─────────────────── In-memory data stores ──────────────────────────
-    private static ArrayList<User>   users   = new ArrayList<>();
-    private static ArrayList<Gear>   gears   = new ArrayList<>();
-    private static ArrayList<Rental> rentals = new ArrayList<>();
+    private static final ArrayList<User> users = new ArrayList<>();
+    private static final ArrayList<Gear> gears = new ArrayList<>();
+    private static final ArrayList<Rental> rentals = new ArrayList<>();
 
-    private static Scanner scanner = new Scanner(System.in);
+    private static final Scanner scanner = new Scanner(System.in);
 
-    // ────────────────────────────────────────────────────────────────────
     public static void main(String[] args) {
-        seedGear();          // Pre-load contoh peralatan
+        seedGear();
         printWelcome();
 
         boolean running = true;
@@ -38,289 +28,453 @@ public class Main {
 
             switch (choice) {
                 case "1":
-                    addUser();
+                    addCustomer();
                     break;
                 case "2":
-                    viewGear();
+                    addAdmin();
                     break;
                 case "3":
-                    createRental();
+                    viewGear();
                     break;
                 case "4":
-                    viewUsers();
+                    addGearByAdmin();
                     break;
                 case "5":
+                    removeGearByAdmin();
+                    break;
+                case "6":
+                    createRental();
+                    break;
+                case "7":
+                    viewUsers();
+                    break;
+                case "8":
                     viewRentals();
                     break;
-                case "---":
+                case "9":
                     running = false;
                     printGoodbye();
                     break;
                 default:
-                    printError("Pilihan tidak valid. Coba lagi.");
+                    printError("Invalid choice. Try again.");
             }
         }
 
         scanner.close();
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //  MENU & NAVIGATION
-    // ═══════════════════════════════════════════════════════════════════
-
-    /** Cetak banner sambutan */
     private static void printWelcome() {
         System.out.println();
-        System.out.println("╔══════════════════════════════════════════╗");
-        System.out.println("║     THE KIT CO Outdoor Gear Rental    ║");
-        System.out.println("║         Sistem Penyewaan Peralatan       ║");
-        System.out.println("╚══════════════════════════════════════════╝");
+        System.out.println("=== Outdoor Gear Rental System ===");
+        System.out.println("=== The Kit Co. ===");
         System.out.println();
     }
 
-    /** Cetak menu utama */
     private static void printMenu() {
-        System.out.println();
-        System.out.println("=== Menu Utama ===");
-        System.out.println("1. Tambah User");
-        System.out.println("2. Lihat Peralatan");
-        System.out.println("3. Sewa Peralatan");
-        System.out.println("4. Lihat Semua User");
-        System.out.println("5. Lihat Riwayat Rental");
-        System.out.println("---");
-        System.out.print("> Pilih: ");
+        System.out.println("1. Add Customer");
+        System.out.println("2. Add Admin");
+        System.out.println("3. View Gear (Grouped by Category)");
+        System.out.println("4. Add Gear (Admin)");
+        System.out.println("5. Remove Gear (Admin)");
+        System.out.println("6. Rent Gear");
+        System.out.println("7. View Users");
+        System.out.println("8. View Rentals");
+        System.out.println("9. Exit");
+        System.out.print("> Choose: ");
     }
 
     private static void printGoodbye() {
         System.out.println();
-        System.out.println("Terima kasih telah menggunakan The Kit Co.!");
-        System.out.println("Sampai jumpa di petualangan berikutnya! 🏕️");
+        System.out.println("Thank you for using The Kit Co.!");
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //  FEATURE: TAMBAH USER
-    // ═══════════════════════════════════════════════════════════════════
-
-    private static void addUser() {
-        System.out.println("\n── Tambah User Baru ──");
-
-        System.out.print("Masukkan Nama  : ");
+    private static void addCustomer() {
+        System.out.println();
+        System.out.println("-- Add Customer --");
+        System.out.print("Enter Name: ");
         String name = scanner.nextLine().trim();
-
-        System.out.print("Masukkan No. Telepon: ");
+        System.out.print("Enter Phone: ");
         String phone = scanner.nextLine().trim();
 
-        // Validasi input tidak boleh kosong
         if (name.isEmpty() || phone.isEmpty()) {
-            printError("Nama dan nomor telepon tidak boleh kosong.");
+            printError("Name and phone number cannot be empty.");
             return;
         }
 
-        User newUser = new User(name, phone);
-        users.add(newUser);
-
-        System.out.println();
-        printSuccess("User berhasil ditambahkan! " + newUser);
+        users.add(new Customer(name, phone));
+        printSuccess("Customer added successfully!");
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //  FEATURE: LIHAT PERALATAN
-    // ═══════════════════════════════════════════════════════════════════
+    private static void addAdmin() {
+        System.out.println();
+        System.out.println("-- Add Admin --");
+        System.out.print("Enter Name: ");
+        String name = scanner.nextLine().trim();
+        System.out.print("Enter Phone: ");
+        String phone = scanner.nextLine().trim();
+        System.out.print("Enter Admin Code: ");
+        String adminCode = scanner.nextLine().trim();
+
+        if (name.isEmpty() || phone.isEmpty() || adminCode.isEmpty()) {
+            printError("Name, phone number, and admin code cannot be empty.");
+            return;
+        }
+
+        users.add(new Admin(name, phone, adminCode));
+        printSuccess("Admin added successfully!");
+    }
 
     private static void viewGear() {
-        System.out.println("\n── Daftar Peralatan Outdoor ──");
+        System.out.println();
+        System.out.println("Available Gear (Grouped by Category):");
 
         if (gears.isEmpty()) {
-            System.out.println("Belum ada peralatan terdaftar.");
+            System.out.println("No gear available.");
             return;
         }
 
+        printGearByCategory("Camping");
+        printGearByCategory("Climbing");
+    }
+
+    private static void printGearByCategory(String category) {
         System.out.println();
-        for (Gear g : gears) {
-            System.out.println("  " + g);
+        System.out.println("Category: " + category);
+
+        boolean found = false;
+        for (Gear gear : gears) {
+            if (gear.getCategory().equalsIgnoreCase(category)) {
+                found = true;
+                System.out.printf("%d. %s - %s/day (Stock: %d)%n",
+                        gear.getId(),
+                        gear.getName(),
+                        Gear.formatRupiah(gear.getPricePerDay()),
+                        gear.getStock());
+            }
+        }
+
+        if (!found) {
+            System.out.println("No gear in this category.");
         }
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //  FEATURE: BUAT RENTAL
-    // ═══════════════════════════════════════════════════════════════════
+    private static void addGearByAdmin() {
+        System.out.println();
+        System.out.println("-- Add Gear (Admin) --");
 
-    private static void createRental() {
-        System.out.println("\n── Sewa Peralatan ──");
-
-        // Pastikan ada user dan gear
-        if (users.isEmpty()) {
-            printError("Belum ada user. Silakan tambah user terlebih dahulu (Menu 1).");
+        Admin admin = authenticateAdmin();
+        if (admin == null) {
             return;
         }
 
-        // Tampilkan daftar user untuk referensi
-        System.out.println("\nDaftar User:");
-        for (User u : users) {
-            System.out.println("  " + u);
-        }
+        System.out.println("Choose Category:");
+        System.out.println("1. Camping");
+        System.out.println("2. Climbing");
+        System.out.print("> Choose: ");
+        String categoryChoice = scanner.nextLine().trim();
 
-        // Pilih User berdasarkan ID
-        System.out.print("\nMasukkan ID User: ");
-        int userId = readPositiveInt();
-        if (userId < 0) return;
-
-        User selectedUser = findUserById(userId);
-        if (selectedUser == null) {
-            printError("User dengan ID " + userId + " tidak ditemukan.");
+        if (!categoryChoice.equals("1") && !categoryChoice.equals("2")) {
+            printError("Invalid category choice.");
             return;
         }
 
-        // Tampilkan gear yang tersedia
+        System.out.print("Enter Gear Name: ");
+        String name = scanner.nextLine().trim();
+        if (name.isEmpty()) {
+            printError("Gear name cannot be empty.");
+            return;
+        }
+
+        System.out.print("Enter Price Per Day: ");
+        long pricePerDay = readPositiveLong();
+        if (pricePerDay <= 0) {
+            printError("Price must be a positive number.");
+            return;
+        }
+
+        System.out.print("Enter Stock: ");
+        int stock = readPositiveInt();
+        if (stock <= 0) {
+            printError("Stock must be a positive number.");
+            return;
+        }
+
+        System.out.print("Enter Item Type (example: Tenda, Harness): ");
+        String itemType = scanner.nextLine().trim();
+        if (itemType.isEmpty()) {
+            printError("Item type cannot be empty.");
+            return;
+        }
+
+        Gear newGear;
+        if (categoryChoice.equals("1")) {
+            newGear = new CampingGear(name, pricePerDay, stock, itemType);
+        } else {
+            newGear = new ClimbingGear(name, pricePerDay, stock, itemType);
+        }
+
+        gears.add(newGear);
+        printSuccess("Gear added successfully by " + admin.getName() + "!");
+    }
+
+    private static void removeGearByAdmin() {
+        System.out.println();
+        System.out.println("-- Remove Gear (Admin) --");
+
+        Admin admin = authenticateAdmin();
+        if (admin == null) {
+            return;
+        }
+
+        if (gears.isEmpty()) {
+            printError("No gear available to remove.");
+            return;
+        }
+
         viewGear();
-
-        // Pilih Gear berdasarkan ID
-        System.out.print("\nMasukkan ID Gear: ");
+        System.out.print("Enter Gear ID to remove: ");
         int gearId = readPositiveInt();
-        if (gearId < 0) return;
+        if (gearId < 0) {
+            return;
+        }
 
         Gear selectedGear = findGearById(gearId);
         if (selectedGear == null) {
-            printError("Gear dengan ID " + gearId + " tidak ditemukan.");
+            printError("Gear with ID " + gearId + " not found.");
             return;
         }
 
-        // Cek stok
+        gears.remove(selectedGear);
+        printSuccess("Gear removed successfully by " + admin.getName() + "!");
+    }
+
+    private static Admin authenticateAdmin() {
+        ArrayList<Admin> admins = new ArrayList<>();
+        for (User user : users) {
+            if (user instanceof Admin) {
+                admins.add((Admin) user);
+            }
+        }
+
+        if (admins.isEmpty()) {
+            printError("No admin available. Please add an admin first.");
+            return null;
+        }
+
+        System.out.println("Admins:");
+        for (Admin admin : admins) {
+            System.out.printf("%d. %s%n", admin.getId(), admin.getName());
+        }
+
+        System.out.print("Enter Admin ID: ");
+        int adminId = readPositiveInt();
+        if (adminId < 0) {
+            return null;
+        }
+
+        Admin selectedAdmin = findAdminById(adminId);
+        if (selectedAdmin == null) {
+            printError("Admin with ID " + adminId + " not found.");
+            return null;
+        }
+
+        System.out.print("Enter Admin Code: ");
+        String adminCode = scanner.nextLine().trim();
+        if (!selectedAdmin.getAdminCode().equals(adminCode)) {
+            printError("Invalid admin code.");
+            return null;
+        }
+
+        return selectedAdmin;
+    }
+
+    private static void createRental() {
+        System.out.println();
+        System.out.println("-- Rent Gear --");
+
+        ArrayList<Customer> customers = new ArrayList<>();
+        for (User user : users) {
+            if (user instanceof Customer) {
+                customers.add((Customer) user);
+            }
+        }
+
+        if (customers.isEmpty()) {
+            printError("No customers available. Please add a customer first.");
+            return;
+        }
+
+        System.out.println("Customers:");
+        for (Customer customer : customers) {
+            System.out.println(customer);
+        }
+
+        System.out.print("Enter Customer ID: ");
+        int customerId = readPositiveInt();
+        if (customerId < 0) {
+            return;
+        }
+
+        Customer selectedCustomer = findCustomerById(customerId);
+        if (selectedCustomer == null) {
+            printError("Customer with ID " + customerId + " not found.");
+            return;
+        }
+
+        if (gears.isEmpty()) {
+            printError("No gear available.");
+            return;
+        }
+
+        viewGear();
+
+        System.out.print("Enter Gear ID: ");
+        int gearId = readPositiveInt();
+        if (gearId < 0) {
+            return;
+        }
+
+        Gear selectedGear = findGearById(gearId);
+        if (selectedGear == null) {
+            printError("Gear with ID " + gearId + " not found.");
+            return;
+        }
+
         if (!selectedGear.isAvailable()) {
-            printError("Maaf, " + selectedGear.getName() + " sedang habis/tidak tersedia.");
+            printError(selectedGear.getName() + " is not available.");
             return;
         }
 
-        // Input durasi
-        System.out.print("Masukkan Durasi Sewa (hari): ");
+        System.out.print("Enter Duration (hari): ");
         int duration = readPositiveInt();
         if (duration <= 0) {
-            printError("Durasi harus minimal 1 hari.");
+            printError("Duration must be at least 1 day.");
             return;
         }
 
-        // Buat rental, kurangi stok
-        Rental rental = new Rental(selectedUser, selectedGear, duration);
+        Rental rental = new Rental(selectedCustomer, selectedGear, duration);
         selectedGear.decrementStock();
         rentals.add(rental);
 
-        // Tampilkan ringkasan
         System.out.println();
-        System.out.println("┌─────────────────────────────────────────┐");
-        System.out.println("│         RINGKASAN TRANSAKSI RENTAL       │");
-        System.out.println("├─────────────────────────────────────────┤");
-        System.out.printf("│  Penyewa  : %-29s│%n", selectedUser.getName());
-        System.out.printf("│  Peralatan: %-29s│%n", selectedGear.getName());
-        System.out.printf("│  Durasi   : %-25s%s│%n", duration + " hari", "    ");
-        System.out.printf("│  Harga/hr : %-29s│%n", Gear.formatRupiah(selectedGear.getPricePerDay()));
-        System.out.println("├─────────────────────────────────────────┤");
-        System.out.printf("│  TOTAL    : %-29s│%n", Gear.formatRupiah(rental.getTotalPrice()));
-        System.out.println("└─────────────────────────────────────────┘");
-        System.out.println();
-        printSuccess("Rental berhasil dibuat! (Rental ID: #" + rental.getId() + ")");
+        System.out.println("Total Price: " + Gear.formatRupiah(rental.getTotalPrice()));
+        printSuccess("Rental created successfully!");
     }
-
-    // ═══════════════════════════════════════════════════════════════════
-    //  FEATURE: LIHAT SEMUA USER
-    // ═══════════════════════════════════════════════════════════════════
 
     private static void viewUsers() {
-        System.out.println("\n── Daftar Semua User ──");
+        System.out.println();
+        System.out.println("All Users:");
 
         if (users.isEmpty()) {
-            System.out.println("Belum ada user terdaftar.");
+            System.out.println("No users registered.");
             return;
         }
 
-        System.out.println();
-        for (User u : users) {
-            System.out.println("  " + u);
+        for (User user : users) {
+            System.out.println(user);
         }
-        System.out.println("\nTotal: " + users.size() + " user");
-    }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //  FEATURE: RIWAYAT RENTAL
-    // ═══════════════════════════════════════════════════════════════════
+        System.out.println("Total: " + users.size() + " users");
+    }
 
     private static void viewRentals() {
-        System.out.println("\n── Riwayat Transaksi Rental ──");
+        System.out.println();
+        System.out.println("Rental History:");
 
         if (rentals.isEmpty()) {
-            System.out.println("Belum ada transaksi rental.");
+            System.out.println("No rental transactions yet.");
             return;
         }
 
-        System.out.println();
         long grandTotal = 0;
-        for (Rental r : rentals) {
-            System.out.println("  " + r);
-            grandTotal += r.getTotalPrice();
+        for (Rental rental : rentals) {
+            System.out.println(rental);
+            grandTotal += rental.getTotalPrice();
         }
-        System.out.println();
-        System.out.println("Total Transaksi  : " + rentals.size());
-        System.out.println("Grand Total Omzet: " + Gear.formatRupiah(grandTotal));
+
+        System.out.println("Total Transactions: " + rentals.size());
+        System.out.println("Grand Total Revenue: " + Gear.formatRupiah(grandTotal));
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //  UTILITY METHODS
-    // ═══════════════════════════════════════════════════════════════════
-
-    /** Cari User berdasarkan ID */
     private static User findUserById(int id) {
-        for (User u : users) {
-            if (u.getId() == id) return u;
+        for (User user : users) {
+            if (user.getId() == id) {
+                return user;
+            }
         }
         return null;
     }
 
-    /** Cari Gear berdasarkan ID */
+    private static Customer findCustomerById(int id) {
+        User user = findUserById(id);
+        if (user instanceof Customer) {
+            return (Customer) user;
+        }
+        return null;
+    }
+
+    private static Admin findAdminById(int id) {
+        User user = findUserById(id);
+        if (user instanceof Admin) {
+            return (Admin) user;
+        }
+        return null;
+    }
+
     private static Gear findGearById(int id) {
-        for (Gear g : gears) {
-            if (g.getId() == id) return g;
+        for (Gear gear : gears) {
+            if (gear.getId() == id) {
+                return gear;
+            }
         }
         return null;
     }
 
-    /**
-     * Baca integer positif dari input. Return -1 jika input tidak valid.
-     * Menggunakan basic exception handling.
-     */
     private static int readPositiveInt() {
         try {
-            String input = scanner.nextLine().trim();
-            int value = Integer.parseInt(input);
+            int value = Integer.parseInt(scanner.nextLine().trim());
+            if (value <= 0) {
+                printError("Input must be a positive number.");
+                return -1;
+            }
             return value;
         } catch (NumberFormatException e) {
-            printError("Input harus berupa angka.");
+            printError("Input must be a number.");
+            return -1;
+        }
+    }
+
+    private static long readPositiveLong() {
+        try {
+            long value = Long.parseLong(scanner.nextLine().trim());
+            if (value <= 0) {
+                printError("Input must be a positive number.");
+                return -1;
+            }
+            return value;
+        } catch (NumberFormatException e) {
+            printError("Input must be a number.");
             return -1;
         }
     }
 
     private static void printSuccess(String msg) {
-        System.out.println("✔ " + msg);
+        System.out.println("SUCCESS: " + msg);
     }
 
     private static void printError(String msg) {
-        System.out.println("✘ ERROR: " + msg);
+        System.out.println("ERROR: " + msg);
     }
 
-    // ═══════════════════════════════════════════════════════════════════
-    //  SEED DATA – Pre-load contoh peralatan
-    // ═══════════════════════════════════════════════════════════════════
-
-    /**
-     * Mengisi daftar gear dengan data awal supaya aplikasi
-     * langsung bisa digunakan tanpa perlu input manual.
-     */
     private static void seedGear() {
-        gears.add(new Gear("Tenda Dome 4P",       100_000, 5));
-        gears.add(new Gear("Carrier 60L",           50_000, 10));
-        gears.add(new Gear("Jaket Gunung",          35_000, 8));
-        gears.add(new Gear("Sleeping Bag",          25_000, 12));
-        gears.add(new Gear("Matras Gulung",         15_000, 15));
-        gears.add(new Gear("Headlamp",              20_000, 20));
-        gears.add(new Gear("Trekking Pole (pair)", 30_000, 6));
-        gears.add(new Gear("Water Filter",          40_000, 4));
+        // Camping gear examples
+        gears.add(new CampingGear("Tenda", 100_000, 5, "Tent"));
+        gears.add(new CampingGear("Sleeping Bag", 45_000, 8, "Sleep System"));
+        gears.add(new CampingGear("Matras", 25_000, 10, "Sleeping Pad"));
+
+        // Climbing gear examples
+        gears.add(new ClimbingGear("Trekking Pole", 30_000, 7, "Pole"));
+        gears.add(new ClimbingGear("Carabiner", 20_000, 20, "Connector"));
+        gears.add(new ClimbingGear("Harness", 50_000, 6, "Safety Gear"));
     }
 }

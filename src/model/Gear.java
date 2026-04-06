@@ -4,79 +4,84 @@ import java.text.NumberFormat;
 import java.util.Locale;
 
 /**
- * Merepresentasikan satu jenis peralatan outdoor yang tersedia untuk disewa.
- * Contoh: Tenda, Carrier, Jaket Gunung, dsb.
+ * Abstract base class for all outdoor gear types.
  */
-public class Gear {
+public abstract class Gear {
 
-    // Counter statis untuk ID unik
     private static int idCounter = 1;
 
-    private int    id;
+    private final int id;
     private String name;
-    private long   pricePerDay;   // Harga sewa per hari (Rupiah)
-    private int    stock;         // Jumlah unit yang tersedia
+    private long pricePerDay;
+    private int stock;
 
-    // ─────────────────────────── Constructor ───────────────────────────
-
-    /**
-     * Membuat gear baru.
-     *
-     * @param name       Nama peralatan
-     * @param pricePerDay Harga sewa per hari dalam Rupiah
-     * @param stock      Jumlah unit yang tersedia
-     */
-    public Gear(String name, long pricePerDay, int stock) {
-        this.id           = idCounter++;
-        this.name         = name;
-        this.pricePerDay  = pricePerDay;
-        this.stock        = stock;
+    protected Gear(String name, long pricePerDay, int stock) {
+        this.id = idCounter++;
+        this.name = name;
+        this.pricePerDay = pricePerDay;
+        this.stock = stock;
     }
 
-    // ─────────────────────────── Getters ───────────────────────────────
+    public int getId() {
+        return id;
+    }
 
-    public int    getId()           { return id; }
-    public String getName()         { return name; }
-    public long   getPricePerDay()  { return pricePerDay; }
-    public int    getStock()        { return stock; }
+    public String getName() {
+        return name;
+    }
 
-    // ─────────────────────────── Setters ───────────────────────────────
+    public long getPricePerDay() {
+        return pricePerDay;
+    }
 
-    public void setName(String name)              { this.name         = name; }
-    public void setPricePerDay(long pricePerDay)  { this.pricePerDay  = pricePerDay; }
-    public void setStock(int stock)               { this.stock        = stock; }
+    public int getStock() {
+        return stock;
+    }
 
-    // ─────────────────────────── Helpers ───────────────────────────────
+    public void setName(String name) {
+        this.name = name;
+    }
 
-    /** Cek apakah stok masih tersedia */
+    public void setPricePerDay(long pricePerDay) {
+        this.pricePerDay = pricePerDay;
+    }
+
+    public void setStock(int stock) {
+        this.stock = stock;
+    }
+
     public boolean isAvailable() {
         return stock > 0;
     }
 
-    /** Kurangi stok saat gear disewa */
     public void decrementStock() {
-        if (stock > 0) stock--;
+        if (stock > 0) {
+            stock--;
+        }
     }
 
-    /** Tambah stok saat gear dikembalikan */
     public void incrementStock() {
         stock++;
     }
 
-    // ─────────────────────────── Display ───────────────────────────────
+    /**
+     * Each gear subtype must define its category.
+     */
+    public abstract String getCategory();
 
-    /** Format harga ke format Rupiah: Rp100.000 */
     public static String formatRupiah(long amount) {
-        NumberFormat nf = NumberFormat.getNumberInstance(new Locale("id", "ID"));
+        NumberFormat nf = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID"));
         return "Rp" + nf.format(amount);
     }
 
     @Override
     public String toString() {
-        String availability = isAvailable()
-                ? "Stok: " + stock
-                : "HABIS";
-        return String.format("[ID: %d] %-20s %s/hari  (%s)",
-                id, name, formatRupiah(pricePerDay), availability);
+        String availability = isAvailable() ? "Stock: " + stock : "OUT OF STOCK";
+        return String.format("[ID: %d] %s | Category: %s | %s/day (%s)",
+                id,
+                name,
+                getCategory(),
+                formatRupiah(pricePerDay),
+                availability);
     }
 }
