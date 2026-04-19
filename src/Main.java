@@ -7,17 +7,39 @@ import model.Gear;
 import model.PaymentMethod;
 import model.Rental;
 import model.RentalStatus;
+import model.RentalSummary;
 import model.TransferPayment;
 import model.User;
+import model.repository.Repository;
 
 import java.util.ArrayList;
 import java.util.Scanner;
 
+/**
+ * Entry point for The Kit Co. Outdoor Gear Rental System.
+ *
+ * <h3>Week 11 – Generics, Record, Nested Construct</h3>
+ * <ul>
+ *   <li><strong>Generics</strong>: The three {@code ArrayList} fields have been
+ *       replaced with {@link Repository}&lt;T&gt; instances. A single generic class
+ *       handles add / getAll / findById / remove for all entity types, eliminating
+ *       repeated boilerplate.</li>
+ *   <li><strong>Record</strong>: Menu option 11 builds a {@link RentalSummary}
+ *       record from a chosen rental and calls its {@code display()} method.
+ *       The record's canonical constructor and immutability guarantee that the
+ *       snapshot cannot be mutated after creation.</li>
+ *   <li><strong>Nested Construct</strong>: Price arithmetic is delegated to
+ *       {@link Rental.PriceCalculator}, a static nested class inside
+ *       {@code Rental} — keeping calculation logic co-located with the domain
+ *       object that owns it without polluting the outer class.</li>
+ * </ul>
+ */
 public class Main {
 
-    private static final ArrayList<User>   users   = new ArrayList<>();
-    private static final ArrayList<Gear>   gears   = new ArrayList<>();
-    private static final ArrayList<Rental> rentals = new ArrayList<>();
+    // ── Week 11: generic repositories replace raw ArrayLists ────────────────
+    private static final Repository<User>   userRepo   = new Repository<>();
+    private static final Repository<Gear>   gearRepo   = new Repository<>();
+    private static final Repository<Rental> rentalRepo = new Repository<>();
 
     private static final Scanner scanner = new Scanner(System.in);
 
@@ -50,16 +72,19 @@ public class Main {
                     createRental();
                     break;
                 case "7":
-                    payRental();       // NEW – Week 10
+                    payRental();
                     break;
                 case "8":
-                    returnGear();      // NEW – Week 10
+                    returnGear();
                     break;
                 case "9":
                     viewUsers();
                     break;
                 case "10":
                     viewRentals();
+                    break;
+                case "11":
+                    viewRentalSummary();   // NEW – Week 11
                     break;
                 case "---":
                     running = false;
@@ -90,10 +115,11 @@ public class Main {
         System.out.println("4.  Add Gear (Admin)");
         System.out.println("5.  Remove Gear (Admin)");
         System.out.println("6.  Rent Gear");
-        System.out.println("7.  Pay Rental");          // NEW
-        System.out.println("8.  Return Gear");         // NEW
+        System.out.println("7.  Pay Rental");
+        System.out.println("8.  Return Gear");
         System.out.println("9.  View Users");
         System.out.println("10. View Rentals");
+        System.out.println("11. View Rental Summary");  // NEW – Week 11
         System.out.println("---");
         System.out.print("> Choose: ");
     }
@@ -118,7 +144,7 @@ public class Main {
             return;
         }
 
-        users.add(new Customer(name, phone));
+        userRepo.add(new Customer(name, phone));
         printSuccess("Customer added successfully!");
     }
 
@@ -137,7 +163,7 @@ public class Main {
             return;
         }
 
-        users.add(new Admin(name, phone, adminCode));
+        userRepo.add(new Admin(name, phone, adminCode));
         printSuccess("Admin added successfully!");
     }
 
@@ -147,7 +173,7 @@ public class Main {
         System.out.println();
         System.out.println("Available Gear (Grouped by Category):");
 
-        if (gears.isEmpty()) {
+        if (gearRepo.isEmpty()) {
             System.out.println("No gear available.");
             return;
         }
@@ -161,7 +187,8 @@ public class Main {
         System.out.println("Category: " + category);
 
         boolean found = false;
-        for (Gear gear : gears) {
+        // getAll() returns an unmodifiable List – generic repository in action
+        for (Gear gear : gearRepo.getAll()) {
             if (gear.getCategory().equalsIgnoreCase(category)) {
                 found = true;
                 System.out.printf("%d. %s - %s/day (Stock: %d)%n",
@@ -232,7 +259,7 @@ public class Main {
             newGear = new ClimbingGear(name, pricePerDay, stock, itemType);
         }
 
-        gears.add(newGear);
+        gearRepo.add(newGear);
         printSuccess("Gear added successfully by " + admin.getName() + "!");
     }
 
@@ -245,7 +272,7 @@ public class Main {
             return;
         }
 
-        if (gears.isEmpty()) {
+        if (gearRepo.isEmpty()) {
             printError("No gear available to remove.");
             return;
         }
@@ -257,13 +284,14 @@ public class Main {
             return;
         }
 
-        Gear selectedGear = findGearById(gearId);
+        // Generic findById replaces manual loop
+        Gear selectedGear = gearRepo.findById(gearId);
         if (selectedGear == null) {
             printError("Gear with ID " + gearId + " not found.");
             return;
         }
 
-        gears.remove(selectedGear);
+        gearRepo.remove(selectedGear);
         printSuccess("Gear removed successfully by " + admin.getName() + "!");
     }
 
@@ -276,7 +304,7 @@ public class Main {
         Customer selectedCustomer = pickCustomer();
         if (selectedCustomer == null) return;
 
-        if (gears.isEmpty()) {
+        if (gearRepo.isEmpty()) {
             printError("No gear available.");
             return;
         }
@@ -287,7 +315,7 @@ public class Main {
         int gearId = readPositiveInt();
         if (gearId < 0) return;
 
-        Gear selectedGear = findGearById(gearId);
+        Gear selectedGear = gearRepo.findById(gearId);
         if (selectedGear == null) {
             printError("Gear with ID " + gearId + " not found.");
             return;
@@ -307,7 +335,7 @@ public class Main {
 
         Rental rental = new Rental(selectedCustomer, selectedGear, duration);
         selectedGear.decrementStock();
-        rentals.add(rental);
+        rentalRepo.add(rental);
 
         System.out.println();
         System.out.println("Rental #" + rental.getId() + " created!");
@@ -327,9 +355,9 @@ public class Main {
         System.out.println();
         System.out.println("-- Pay Rental --");
 
-        // Filter only ONGOING rentals
+        // Filter only ONGOING rentals using the generic repository's getAll()
         ArrayList<Rental> unpaid = new ArrayList<>();
-        for (Rental r : rentals) {
+        for (Rental r : rentalRepo.getAll()) {
             if (r.getStatus() == RentalStatus.ONGOING) {
                 unpaid.add(r);
             }
@@ -353,7 +381,7 @@ public class Main {
         int rentalId = readPositiveInt();
         if (rentalId < 0) return;
 
-        Rental selectedRental = findRentalById(rentalId);
+        Rental selectedRental = rentalRepo.findById(rentalId);
         if (selectedRental == null) {
             printError("Rental #" + rentalId + " not found.");
             return;
@@ -363,7 +391,7 @@ public class Main {
             return;
         }
 
-        // ── Choose payment method ──────────────────────────────────────────
+        // Choose payment method
         System.out.println();
         System.out.println("Choose Payment Method:");
         System.out.println("1. Cash");
@@ -371,7 +399,7 @@ public class Main {
         System.out.print("> Choose: ");
         String methodChoice = scanner.nextLine().trim();
 
-        // Polymorphism: both options are referenced via the PaymentMethod interface
+        // Polymorphism: both options referenced via the PaymentMethod interface
         PaymentMethod method;
         switch (methodChoice) {
             case "1":
@@ -386,7 +414,6 @@ public class Main {
         }
 
         System.out.println();
-        // Polymorphic call: Rental doesn't care whether it's Cash or Transfer
         boolean paid = selectedRental.processPayment(method);
         if (paid) {
             System.out.println("Status      : " + selectedRental.getStatus());
@@ -403,7 +430,7 @@ public class Main {
         System.out.println("-- Return Gear --");
 
         ArrayList<Rental> paid = new ArrayList<>();
-        for (Rental r : rentals) {
+        for (Rental r : rentalRepo.getAll()) {
             if (r.getStatus() == RentalStatus.PAID) {
                 paid.add(r);
             }
@@ -426,7 +453,7 @@ public class Main {
         int rentalId = readPositiveInt();
         if (rentalId < 0) return;
 
-        Rental selectedRental = findRentalById(rentalId);
+        Rental selectedRental = rentalRepo.findById(rentalId);
         if (selectedRental == null) {
             printError("Rental #" + rentalId + " not found.");
             return;
@@ -443,42 +470,86 @@ public class Main {
         System.out.println();
         System.out.println("All Users:");
 
-        if (users.isEmpty()) {
+        if (userRepo.isEmpty()) {
             System.out.println("No users registered.");
             return;
         }
 
-        for (User user : users) {
+        for (User user : userRepo.getAll()) {
             System.out.println(user);
         }
 
-        System.out.println("Total: " + users.size() + " users");
+        System.out.println("Total: " + userRepo.size() + " users");
     }
 
     private static void viewRentals() {
         System.out.println();
         System.out.println("Rental History:");
 
-        if (rentals.isEmpty()) {
+        if (rentalRepo.isEmpty()) {
             System.out.println("No rental transactions yet.");
             return;
         }
 
         long grandTotal = 0;
-        for (Rental rental : rentals) {
+        for (Rental rental : rentalRepo.getAll()) {
             System.out.println(rental);
             grandTotal += rental.getTotalPrice();
         }
 
-        System.out.println("Total Transactions : " + rentals.size());
+        System.out.println("Total Transactions : " + rentalRepo.size());
         System.out.println("Grand Total Revenue: " + Gear.formatRupiah(grandTotal));
+    }
+
+    /**
+     * Week 11 – Display a concise {@link RentalSummary} record for one rental.
+     *
+     * <p>This method demonstrates the Record concept: a {@code RentalSummary}
+     * is built via its static factory {@link RentalSummary#from(Rental)},
+     * which snapshots the rental's current state into an immutable record.
+     * The record's {@link RentalSummary#display()} method handles formatting,
+     * and in turn calls {@link Rental.PriceCalculator#formatRupiah(long)} from
+     * the nested construct — tying all three Week 11 concepts together.</p>
+     */
+    private static void viewRentalSummary() {
+        System.out.println();
+        System.out.println("-- View Rental Summary --");
+
+        if (rentalRepo.isEmpty()) {
+            printError("No rentals available.");
+            return;
+        }
+
+        System.out.println("Available Rentals:");
+        for (Rental r : rentalRepo.getAll()) {
+            System.out.printf("  Rental #%d | %s | %s | Status: %s%n",
+                    r.getId(),
+                    r.getCustomer().getName(),
+                    r.getGear().getName(),
+                    r.getStatus());
+        }
+
+        System.out.print("Enter Rental ID: ");
+        int rentalId = readPositiveInt();
+        if (rentalId < 0) return;
+
+        // Generic findById – no manual loop needed
+        Rental rental = rentalRepo.findById(rentalId);
+        if (rental == null) {
+            printError("Rental #" + rentalId + " not found.");
+            return;
+        }
+
+        // Build the immutable Record and display it
+        RentalSummary summary = RentalSummary.from(rental);
+        summary.display();
     }
 
     // ─────────────────────────── Admin Auth ────────────────────────────────
 
     private static Admin authenticateAdmin() {
         ArrayList<Admin> admins = new ArrayList<>();
-        for (User user : users) {
+        for (User user : userRepo.getAll()) {
             if (user instanceof Admin) {
                 admins.add((Admin) user);
             }
@@ -498,7 +569,9 @@ public class Main {
         int adminId = readPositiveInt();
         if (adminId < 0) return null;
 
-        Admin selectedAdmin = findAdminById(adminId);
+        // Generic findById on userRepo, then safe downcast
+        User found = userRepo.findById(adminId);
+        Admin selectedAdmin = (found instanceof Admin) ? (Admin) found : null;
         if (selectedAdmin == null) {
             printError("Admin with ID " + adminId + " not found.");
             return null;
@@ -518,7 +591,7 @@ public class Main {
 
     private static Customer pickCustomer() {
         ArrayList<Customer> customers = new ArrayList<>();
-        for (User user : users) {
+        for (User user : userRepo.getAll()) {
             if (user instanceof Customer) {
                 customers.add((Customer) user);
             }
@@ -538,42 +611,12 @@ public class Main {
         int customerId = readPositiveInt();
         if (customerId < 0) return null;
 
-        Customer selected = findCustomerById(customerId);
+        User found = userRepo.findById(customerId);
+        Customer selected = (found instanceof Customer) ? (Customer) found : null;
         if (selected == null) {
             printError("Customer with ID " + customerId + " not found.");
         }
         return selected;
-    }
-
-    private static User findUserById(int id) {
-        for (User user : users) {
-            if (user.getId() == id) return user;
-        }
-        return null;
-    }
-
-    private static Customer findCustomerById(int id) {
-        User user = findUserById(id);
-        return (user instanceof Customer) ? (Customer) user : null;
-    }
-
-    private static Admin findAdminById(int id) {
-        User user = findUserById(id);
-        return (user instanceof Admin) ? (Admin) user : null;
-    }
-
-    private static Gear findGearById(int id) {
-        for (Gear gear : gears) {
-            if (gear.getId() == id) return gear;
-        }
-        return null;
-    }
-
-    private static Rental findRentalById(int id) {
-        for (Rental rental : rentals) {
-            if (rental.getId() == id) return rental;
-        }
-        return null;
     }
 
     private static int readPositiveInt() {
@@ -616,13 +659,13 @@ public class Main {
 
     private static void seedGear() {
         // Camping gear
-        gears.add(new CampingGear("Tenda",        100_000, 5, "Tent"));
-        gears.add(new CampingGear("Sleeping Bag",  45_000, 8, "Sleep System"));
-        gears.add(new CampingGear("Matras",        25_000, 10, "Sleeping Pad"));
+        gearRepo.add(new CampingGear("Tenda",        100_000, 5, "Tent"));
+        gearRepo.add(new CampingGear("Sleeping Bag",  45_000, 8, "Sleep System"));
+        gearRepo.add(new CampingGear("Matras",        25_000, 10, "Sleeping Pad"));
 
         // Climbing gear
-        gears.add(new ClimbingGear("Trekking Pole", 30_000, 7, "Pole"));
-        gears.add(new ClimbingGear("Carabiner",     20_000, 20, "Connector"));
-        gears.add(new ClimbingGear("Harness",       50_000, 6, "Safety Gear"));
+        gearRepo.add(new ClimbingGear("Trekking Pole", 30_000, 7, "Pole"));
+        gearRepo.add(new ClimbingGear("Carabiner",     20_000, 20, "Connector"));
+        gearRepo.add(new ClimbingGear("Harness",       50_000, 6, "Safety Gear"));
     }
 }

@@ -1,12 +1,17 @@
 package model;
 
+import model.repository.Identifiable;
+
 import java.text.NumberFormat;
 import java.util.Locale;
 
 /**
  * Abstract base class for all outdoor gear types.
+ *
+ * <p>Implements {@link Identifiable} so that instances can be stored in
+ * a generic {@link model.repository.Repository Repository&lt;Gear&gt;}.</p>
  */
-public abstract class Gear {
+public abstract class Gear implements Identifiable {
 
     private static int idCounter = 1;
 
