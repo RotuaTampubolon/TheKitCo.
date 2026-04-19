@@ -1,9 +1,14 @@
 package model;
 
+import model.repository.Identifiable;
+
 /**
  * Abstract base class for all users in the system.
+ *
+ * <p>Implements {@link Identifiable} so that instances can be stored in
+ * a generic {@link model.repository.Repository Repository&lt;User&gt;}.</p>
  */
-public abstract class User {
+public abstract class User implements Identifiable {
 
     private static int idCounter = 1;
 

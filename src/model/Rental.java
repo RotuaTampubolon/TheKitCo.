@@ -1,5 +1,7 @@
 package model;
 
+import model.repository.Identifiable;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
@@ -9,16 +11,21 @@ import java.time.format.DateTimeFormatter;
  * <h3>Week 10 additions</h3>
  * <ul>
  *   <li>{@link RentalStatus} enum field – tracks ONGOING → PAID → RETURNED lifecycle.</li>
- *   <li>{@link PaymentMethod} field – holds whichever payment strategy was chosen.
- *       The field type is the <em>interface</em>, not a concrete class, so this
- *       class is oblivious to whether the customer paid by cash or transfer.</li>
- *   <li>{@link #processPayment(PaymentMethod)} – delegates to the chosen
- *       {@code PaymentMethod.pay()} and then updates the status, demonstrating
- *       <strong>polymorphism</strong>.</li>
+ *   <li>{@link PaymentMethod} field – holds whichever payment strategy was chosen.</li>
+ *   <li>{@link #processPayment(PaymentMethod)} – demonstrates <strong>polymorphism</strong>.</li>
  *   <li>{@link #returnGear()} – increments gear stock and marks status RETURNED.</li>
  * </ul>
+ *
+ * <h3>Week 11 additions</h3>
+ * <ul>
+ *   <li>Implements {@link Identifiable} so it can be stored in
+ *       {@link model.repository.Repository Repository&lt;Rental&gt;}.</li>
+ *   <li>Contains the static nested class {@link PriceCalculator} which
+ *       centralises all price-related arithmetic — demonstrating
+ *       <strong>nested construct</strong>.</li>
+ * </ul>
  */
-public class Rental {
+public class Rental implements Identifiable {
 
     // Static counter for auto-incrementing IDs
     private static int idCounter = 1;
@@ -54,7 +61,8 @@ public class Rental {
         this.customer     = customer;
         this.gear         = gear;
         this.durationDays = durationDays;
-        this.totalPrice   = gear.getPricePerDay() * durationDays;
+        // Week 11 – delegate price arithmetic to the nested PriceCalculator
+        this.totalPrice   = PriceCalculator.calculate(gear.getPricePerDay(), durationDays);
         this.rentalDate   = LocalDate.now();
         this.status       = RentalStatus.ONGOING;   // default state
         this.paymentMethod = null;
@@ -140,5 +148,69 @@ public class Rental {
                 status,
                 paymentInfo
         );
+    }
+
+    // ─────────────────────────── Nested Construct ───────────────────────────
+
+    /**
+     * Static nested class that centralises all price-related arithmetic
+     * for a rental transaction.
+     *
+     * <h3>Week 11 – Nested Construct</h3>
+     * <p>Declared {@code static} because it does <em>not</em> need access to
+     * the enclosing {@link Rental} instance — it only operates on primitive
+     * parameters. Grouping it inside {@code Rental} signals that this logic
+     * is conceptually owned by the rental domain, while keeping the outer
+     * class's constructor clean and readable.</p>
+     *
+     * <p>Usage example:</p>
+     * <pre>
+     *   long base      = Rental.PriceCalculator.calculate(100_000L, 3);  // 300 000
+     *   long discounted = Rental.PriceCalculator.applyDiscount(base, 10); // 270 000
+     * </pre>
+     */
+    public static class PriceCalculator {
+
+        // Prevent direct instantiation — all methods are static utilities.
+        private PriceCalculator() {}
+
+        /**
+         * Calculates the base total price.
+         *
+         * @param pricePerDay daily rental price in Rupiah
+         * @param durationDays number of rental days
+         * @return total price (pricePerDay × durationDays)
+         */
+        public static long calculate(long pricePerDay, int durationDays) {
+            return pricePerDay * durationDays;
+        }
+
+        /**
+         * Applies a percentage discount to a price.
+         *
+         * <p>For example, a 10 % discount on Rp300.000 returns Rp270.000.</p>
+         *
+         * @param price       original price in Rupiah
+         * @param discountPct discount as a percentage (0–100)
+         * @return discounted price
+         */
+        public static long applyDiscount(long price, double discountPct) {
+            if (discountPct < 0 || discountPct > 100) {
+                throw new IllegalArgumentException("Discount must be between 0 and 100.");
+            }
+            return Math.round(price * (1.0 - discountPct / 100.0));
+        }
+
+        /**
+         * Formats a Rupiah amount using the standard locale-aware formatter.
+         * Delegates to {@link Gear#formatRupiah(long)} so formatting stays
+         * consistent throughout the application.
+         *
+         * @param amount amount in Rupiah
+         * @return formatted string, e.g. {@code "Rp100.000"}
+         */
+        public static String formatRupiah(long amount) {
+            return Gear.formatRupiah(amount);
+        }
     }
 }
