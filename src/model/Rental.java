@@ -130,7 +130,7 @@ public class Rental implements Identifiable {
     }
 
     // ─────────────────────────── Display ───────────────────────────────────
-
+ 
     @Override
     public String toString() {
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd MMM yyyy");
